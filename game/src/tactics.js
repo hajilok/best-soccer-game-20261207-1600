@@ -167,6 +167,7 @@ export function stepTeamAI(match, dt, rng, audio) {
   const owner = players.find((p) => p.id === ball.ownerId) ?? null;
   const homeHas = owner ? owner.team === 'home' : ball.lastTouchTeam === 'home';
   const awayHas = owner ? owner.team === 'away' : ball.lastTouchTeam === 'away';
+  const virtualCarrier = owner ?? { x: ball.x, y: ball.y };
 
   assignFormationAnchors(home, 'home', match.homeFormation, match.homeTactic, ball, homeHas);
   assignFormationAnchors(away, 'away', match.awayFormation, match.awayTactic, ball, awayHas);
@@ -186,9 +187,10 @@ export function stepTeamAI(match, dt, rng, audio) {
       .sort((a, b) => Math.hypot(a.x - owner.x, a.y - owner.y) - Math.hypot(b.x - owner.x, b.y - owner.y))
       .slice(0, 2)
       .map((p) => p.id);
-    match.pressTrap = { x: owner.x, y: owner.y, presserIds: pressers };
-  } else {
-    match.pressTrap = null;
+    match.pressTrap = { x: owner.x, y: owner.y, presserIds: pressers, timer: 0.75, maxTimer: 0.75 };
+  } else if (match.pressTrap) {
+    match.pressTrap.timer = (match.pressTrap.timer ?? 0) - dt;
+    if (match.pressTrap.timer <= 0) match.pressTrap = null;
   }
 
   for (const t of ['home', 'away']) {
@@ -202,8 +204,8 @@ export function stepTeamAI(match, dt, rng, audio) {
     if (p.role === 'GK' || p.id === match.controlledId) continue;
     p.makingRun = false; p.pressRole = null;
     if (ball.passTargetId === p.id && ball.ownerId === null) steerPlayerToward(p, ball.x + ball.vx * 0.22, ball.y + ball.vy * 0.22, dt, p.stamina > 25, false, hf);
-    else if (homeHas && owner) {
-      const r = computeOffBallRun(p, owner, away, 1, p.id === match.triggeredRunId && match.triggeredRunTimer > 0);
+    else if (homeHas) {
+      const r = computeOffBallRun(p, virtualCarrier, away, 1, p.id === match.triggeredRunId && match.triggeredRunTimer > 0);
       p.makingRun = r.makingRun; p.runTargetX = r.x; p.runTargetY = r.y;
       steerPlayerToward(p, r.x, r.y, dt, r.makingRun && p.stamina > 30, false, hf);
     } else {
@@ -218,8 +220,8 @@ export function stepTeamAI(match, dt, rng, audio) {
     p.makingRun = false; p.pressRole = null;
     if (ball.ownerId === p.id) stepAwayBallCarrier(p, away, home, ball, match, dt, rng, audio);
     else if (ball.passTargetId === p.id && ball.ownerId === null) steerPlayerToward(p, ball.x + ball.vx * 0.22, ball.y + ball.vy * 0.22, dt, p.stamina > 25, false, af);
-    else if (awayHas && owner) {
-      const r = computeOffBallRun(p, owner, home, -1, false);
+    else if (awayHas) {
+      const r = computeOffBallRun(p, virtualCarrier, home, -1, false);
       p.makingRun = r.makingRun; p.runTargetX = r.x; p.runTargetY = r.y;
       steerPlayerToward(p, r.x, r.y, dt, r.makingRun && p.stamina > 34, false, af);
     } else {

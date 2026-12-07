@@ -124,7 +124,7 @@ export function renderTacticalRadar(ctx, match, viewW, viewH) {
 export function renderGoalBanner(ctx, match, viewW, viewH) {
   if (match.phase !== 'goal_celebration' || !match.goalBanner) return;
   const g = match.goalBanner;
-  const bw = 668; const bh = 74; const bx = (viewW - bw) * 0.5; const by = viewH - 180;
+  const bw = 668; const bh = 74; const bx = (viewW - bw) * 0.5; const by = viewH - 190;
   ctx.save();
   const bg = ctx.createLinearGradient(bx, by, bx + bw, by);
   const stops = g.scoringTeam === 'home'

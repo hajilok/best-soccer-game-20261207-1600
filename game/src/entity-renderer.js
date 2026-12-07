@@ -12,7 +12,10 @@ export function renderTacticalPressOverlay(ctx, match, camera, viewW, viewH) {
 
   if (match.tacticalOverlay && match.pressTrap) {
     const trap = match.pressTrap;
+    const trapAlpha = trap.timer != null ? clamp(trap.timer / 0.35, 0.2, 1) : 1;
     const pT = projectWorldToScreen(trap.x, trap.y, 0.06, camera, viewW, viewH);
+    ctx.save();
+    ctx.globalAlpha *= trapAlpha;
     ctx.fillStyle = 'rgba(245, 158, 11, 0.16)'; ctx.strokeStyle = 'rgba(251, 146, 60, 0.88)';
     ctx.lineWidth = 2.4; ctx.setLineDash([7, 4]);
     ctx.beginPath(); ctx.ellipse(pT.x, pT.y, 44 * pT.scale, 25 * pT.scale, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -24,6 +27,7 @@ export function renderTacticalPressOverlay(ctx, match, camera, viewW, viewH) {
       drawDashedArrow(ctx, pPr.x, pPr.y, pT.x, pT.y, 'rgba(251, 146, 60, 0.92)', 2.6, 12 * pPr.scale);
       drawGroundRing(ctx, pPr.x, pPr.y, 15 * pPr.scale, 8.5 * pPr.scale, '#FB923C', 2.4);
     }
+    ctx.restore();
   } else if (match.tacticalOverlay && match.pressAssignments) {
     for (const [id, task] of match.pressAssignments.entries()) {
       const def = players.find((p) => p.id === id);

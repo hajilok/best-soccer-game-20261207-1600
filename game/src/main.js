@@ -6,7 +6,7 @@ import { renderFullTimeOverlay, renderGoalBanner, renderKickoffOverlay, renderPa
 import { renderStadiumAndPitch } from './stadium-renderer.js';
 import { renderPlayersAndBall, renderTacticalPressOverlay } from './entity-renderer.js';
 import { createMatchAudio } from './audio.js';
-import { createMatchInput, readControlsSnapshot } from './input.js';
+import { clearHeldActions, createMatchInput, readControlsSnapshot } from './input.js';
 import { createSeededRng } from './random.js';
 
 export function bootstrapSoccerGame() {
@@ -48,22 +48,29 @@ export function startMatchLoop(canvas, statusEl, seed) {
       match.phase = match.phase === 'playing' ? 'paused' : 'playing';
       announce(match.phase === 'paused' ? 'Match paused.' : 'Match resumed.');
     }
+    let transitioned = false;
     if (match.phase === 'kickoff_menu') {
-      handleOverlayClicks(match, controls, rng, audio, viewW, viewH, announce);
-      if (controls.confirmTap) handleKickoff(match, audio, announce);
+      transitioned = handleOverlayClicks(match, controls, rng, audio, viewW, viewH, announce, input);
+      if (!transitioned && controls.confirmTap) { handleKickoff(match, audio, announce, input); transitioned = true; }
     } else if (match.phase === 'fulltime') {
-      handleOverlayClicks(match, controls, rng, audio, viewW, viewH, announce);
-      if (controls.rematchTap || controls.confirmTap) handleRematch(match, rng, audio, announce);
+      transitioned = handleOverlayClicks(match, controls, rng, audio, viewW, viewH, announce, input);
+      if (!transitioned && (controls.rematchTap || controls.confirmTap)) { handleRematch(match, rng, audio, announce, input); transitioned = true; }
     } else if (match.phase === 'paused' && controls.rematchTap) {
-      handleRematch(match, rng, audio, announce);
+      handleRematch(match, rng, audio, announce, input);
+      transitioned = true;
     }
 
     if (controls.passHeld || controls.shootHeld || controls.throughHeld) audio.unlock();
-    accumulator += Math.min((now - lastNow) / 1000, 0.2);
-    lastNow = now;
-    while (accumulator >= MATCH_CLOCK.fixedStep) {
-      stepMatchSimulation(match, controls, MATCH_CLOCK.fixedStep, rng, audio);
-      accumulator -= MATCH_CLOCK.fixedStep;
+    if (transitioned) {
+      accumulator = 0;
+      lastNow = now;
+    } else {
+      accumulator += Math.min((now - lastNow) / 1000, 0.2);
+      lastNow = now;
+      while (accumulator >= MATCH_CLOCK.fixedStep) {
+        stepMatchSimulation(match, controls, MATCH_CLOCK.fixedStep, rng, audio);
+        accumulator -= MATCH_CLOCK.fixedStep;
+      }
     }
 
     const scoreKey = `${match.score.home}-${match.score.away}`;
@@ -78,8 +85,9 @@ export function startMatchLoop(canvas, statusEl, seed) {
   requestAnimationFrame(tick);
 }
 
-export function handleKickoff(match, audio, announce) {
+export function handleKickoff(match, audio, announce, input = null) {
   audio.unlock();
+  clearHeldActions(input);
   match.phase = 'playing'; match.clockMinutes = 0; match.half = 1;
   match.score = { home: 0, away: 0 }; match.goalEvents = [];
   match.stats = {
@@ -92,7 +100,8 @@ export function handleKickoff(match, audio, announce) {
   announce('Kickoff! Solaris FC versus Borealis SC.');
 }
 
-export function handleRematch(match, rng, audio, announce) {
+export function handleRematch(match, rng, audio, announce, input = null) {
+  clearHeldActions(input);
   Object.assign(match, createMatchState(rng, {
     startInMenu: false, homeFormation: match.homeFormation, awayFormation: match.awayFormation,
     homeTactic: match.homeTactic, awayTactic: match.awayTactic,
@@ -128,28 +137,29 @@ function configureCanvasScale(canvas, ctx) {
   return { viewW: VIEWPORT.width, viewH: VIEWPORT.height };
 }
 
-function handleOverlayClicks(match, controls, rng, audio, viewW, viewH, announce) {
-  if (!controls.uiClick || !match.uiHitboxes?.length) return;
+function handleOverlayClicks(match, controls, rng, audio, viewW, viewH, announce, input) {
+  if (!controls.uiClick || !match.uiHitboxes?.length) return false;
   const cx = controls.uiClick.normX * viewW;
   const cy = controls.uiClick.normY * viewH;
   for (const box of match.uiHitboxes) {
     if (cx < box.x || cx > box.x + box.w || cy < box.y || cy > box.y + box.h) continue;
     audio.unlock();
-    if (box.id === 'kickoff') { handleKickoff(match, audio, announce); return; }
-    if (box.id === 'rematch') { handleRematch(match, rng, audio, announce); return; }
+    if (box.id === 'kickoff') { handleKickoff(match, audio, announce, input); return true; }
+    if (box.id === 'rematch') { handleRematch(match, rng, audio, announce, input); return true; }
     if (box.id === 'cycle-formation') {
       const keys = Object.keys(FORMATIONS);
       match.homeFormation = keys[(keys.indexOf(match.homeFormation) + 1) % keys.length];
       announce(`Formation switched to ${match.homeFormation}.`);
-      return;
+      return false;
     }
     if (box.id.startsWith('formation:')) {
       match.homeFormation = box.id.slice('formation:'.length);
       placeKickoffPositions(match, 'home');
       announce(`Formation set to ${match.homeFormation}.`);
-      return;
+      return false;
     }
   }
+  return false;
 }
 
 bootstrapSoccerGame();

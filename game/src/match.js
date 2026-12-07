@@ -116,12 +116,12 @@ export function placeKickoffPositions(match, kickoffTeam) {
   const st = match.players.find((p) => p.team === kickoffTeam && p.role === 'ST');
   if (st) Object.assign(match.ball, { ownerId: st.id, lastTouchTeam: kickoffTeam, lastTouchPlayerId: st.id, lastTouchName: st.name, kind: 'dribble' });
   match.controlledId = 'home-9'; match.chargeKind = null; match.chargeTime = 0; match.chargeRatio = 0;
-  match.passChain = { team: kickoffTeam, count: 0 };
+  match.pressTrap = null; match.passChain = { team: kickoffTeam, count: 0 };
 }
 
 export function triggerSetPieceRestart(match, kind, team, spotX, spotY) {
   match.phase = 'set_piece'; match.phaseTimer = MATCH_CLOCK.setPieceDelaySeconds;
-  match.pendingRestart = { kind, team, x: spotX, y: spotY };
+  match.pendingRestart = { kind, team, x: spotX, y: spotY }; match.pressTrap = null;
   resetBallAt(match.ball, spotX, spotY);
   recordMatchEvent(match, 'restart', `${kind === 'corner' ? 'CORNER KICK' : kind === 'goal_kick' ? 'GOAL KICK' : 'THROW-IN'} · ${CLUBS[team].name}`, team);
 }
@@ -132,7 +132,7 @@ export function recordMatchEvent(match, type, text, team = 'home') {
 
 export function finishMatchFullTime(match, audio, rng = null) {
   match.phase = 'fulltime'; match.clockMinutes = MATCH_CLOCK.fullMatchMinutes; match.half = 2;
-  match.chargeKind = null; match.chargeTime = 0; match.chargeRatio = 0;
+  match.chargeKind = null; match.chargeTime = 0; match.chargeRatio = 0; match.pressTrap = null;
   Object.assign(match.camera, { targetFocusX: 0, targetFocusY: 0, targetZoom: 1.0 });
   if (match.score.home >= match.score.away) {
     triggerGoalLineEruption(match.crowd, 'home', 'west', 0, 1.5, rng);
