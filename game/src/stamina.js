@@ -1,36 +1,31 @@
-// Sprint stamina depletion, tactical pressing fatigue, regeneration, and touch/pace scaling.
-import { STAMINA_RULES, clamp } from './config.js';
+// Sprint stamina depletion, pressing fatigue, regeneration, and pace/accuracy scaling.
+import { PLAYER_PHYSICS, STAMINA_RULES as SR, clamp } from './config.js';
 
-export function updatePlayerStamina(p, dt, isSprinting, isPressing, speedRatio, tacticFactor = 1.0) {
-  if (p.role === 'GK') { p.stamina = Math.min(STAMINA_RULES.max, p.stamina + STAMINA_RULES.idleRegenPerSec * dt); return; }
-  if (isSprinting && speedRatio > 0.25 && p.stamina > 0.5) {
-    p.stamina = Math.max(0, p.stamina - STAMINA_RULES.sprintDrainPerSec * tacticFactor * (0.75 + 0.25 * speedRatio) * dt);
+export function updatePlayerStamina(p, dt, isSprinting, isPressing, spdRatio, tacF = 1) {
+  if (p.role === 'GK') { p.stamina = Math.min(SR.max, p.stamina + SR.idleRegenPerSec * dt); return; }
+  if (isSprinting && spdRatio > 0.25 && p.stamina > 0.5) {
+    p.stamina = Math.max(0, p.stamina - SR.sprintDrainPerSec * tacF * (0.75 + 0.25 * spdRatio) * dt);
     p.fatigueFlash = Math.min(1, p.fatigueFlash + dt * 2.5);
-  } else if (isPressing && speedRatio > 0.35) {
-    p.stamina = Math.max(0, p.stamina - STAMINA_RULES.pressDrainPerSec * tacticFactor * dt);
+  } else if (isPressing && spdRatio > 0.35) {
+    p.stamina = Math.max(0, p.stamina - SR.pressDrainPerSec * tacF * dt);
     p.fatigueFlash = Math.max(0, p.fatigueFlash - dt * 1.5);
   } else {
-    const regen = speedRatio > 0.65 ? STAMINA_RULES.jogRegenPerSec : speedRatio > 0.18 ? STAMINA_RULES.walkRegenPerSec : STAMINA_RULES.idleRegenPerSec;
-    p.stamina = Math.min(STAMINA_RULES.max, p.stamina + regen * dt);
-    p.fatigueFlash = Math.max(0, p.fatigueFlash - dt * 2.2);
+    const reg = spdRatio > 0.65 ? SR.jogRegenPerSec : spdRatio > 0.18 ? SR.jogRegenPerSec * 1.55 : SR.idleRegenPerSec;
+    p.stamina = Math.min(SR.max, p.stamina + reg * dt); p.fatigueFlash = Math.max(0, p.fatigueFlash - dt * 2.2);
   }
 }
 
-export function canBurstSprint(p) {
-  return p.stamina > STAMINA_RULES.exhaustedThreshold;
-}
+export function canBurstSprint(p) { return p.stamina > SR.exhaustedThreshold; }
 
 export function getStaminaSpeedScale(stamina, isSprinting) {
-  const r = clamp(stamina / STAMINA_RULES.max, 0, 1);
-  const base = STAMINA_RULES.minSpeedFactor + (1 - STAMINA_RULES.minSpeedFactor) * Math.sqrt(r);
-  return isSprinting && stamina > STAMINA_RULES.exhaustedThreshold ? base * (1 + (STAMINA_RULES.maxSprintMultiplier - 1) * (0.35 + 0.65 * r)) : base;
+  const r = clamp(stamina / SR.max, 0, 1);
+  const base = SR.lowStaminaSpeedFloor + (1 - SR.lowStaminaSpeedFloor) * Math.sqrt(r);
+  return isSprinting && stamina > SR.exhaustedThreshold ? base * (1 + (PLAYER_PHYSICS.sprintMultiplier - 1) * (0.35 + 0.65 * r)) : base;
 }
 
 export function getStaminaAccuracyFactor(stamina) {
-  const r = clamp(stamina / STAMINA_RULES.max, 0, 1);
-  return r >= 0.4 ? 1.0 : 0.72 + 0.7 * r;
+  const r = clamp(stamina / SR.max, 0, 1);
+  return r >= 0.4 ? 1 : SR.lowStaminaAccuracyFloor + (1 - SR.lowStaminaAccuracyFloor) * (r / 0.4);
 }
 
-export function applyPressingExertion(p, cost = STAMINA_RULES.tackleCost) {
-  p.stamina = Math.max(0, p.stamina - cost);
-}
+export function applyPressingExertion(p, cost = SR.tackleCost) { p.stamina = Math.max(0, p.stamina - cost); }
