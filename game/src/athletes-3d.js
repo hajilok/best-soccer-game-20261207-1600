@@ -21,61 +21,52 @@ export function rebuildPlayerKits3D(e3d, _s, match) {
 export function syncPlayersAndBall3D(e3d, match, t) {
   if (e3d.homeClub !== match.homeClub || e3d.awayClub !== match.awayClub) rebuildPlayerKits3D(e3d, null, match);
   const rep = match.camera3d?.replayActive ? match.camera3d.replayFrame : null;
-  const sT = match.phase === 'goal_celebration' || match.phase === 'goal_replay' ? (match.goalBanner?.scoringTeam ?? null) : match.phase === 'fulltime' ? (match.score.home >= match.score.away ? 'home' : 'away') : null;
+  const sT = match.phase === 'goal_celebration' || match.phase === 'goal_replay' ? (match.goalBanner?.scoringTeam ?? null) : match.phase === 'fulltime' ? (match.score.home > match.score.away ? 'home' : match.score.away > match.score.home ? 'away' : 'draw') : null;
   for (const ps of (rep ? rep.players : match.players)) { const rig = e3d.rigs.get(ps.id); if (rig) animateAthletePose(rig, ps, match.phase, sT, t); }
   syncMatchBall(e3d.ball3d, rep ? rep.ball : match.ball);
 }
 
 function buildSharedGeometries() {
-  const cy = (a, b, c, s) => new T.CylinderGeometry(a, b, c, s), sp = (r, w, h) => new T.SphereGeometry(r, w, h), cp = (r, l) => new T.CapsuleGeometry(r, l, 4, 8);
-  const torso = new T.LatheGeometry([[0.24, 0], [0.28, 0.14], [0.27, 0.32], [0.35, 0.58], [0.39, 0.72], [0.26, 0.8]].map(([r, y]) => new T.Vector2(r, y)), 14); torso.scale(1.12, 1, 0.72);
-  const boot = cp(0.088, 0.22); boot.rotateX(1.571);
-  return {
-    torso, collar: new T.TorusGeometry(0.17, 0.038, 6, 14), hip: cy(0.28, 0.32, 0.26, 12), shortsLeg: cy(0.145, 0.165, 0.3, 10),
-    shoulder: sp(0.155, 8, 8), sleeve: cy(0.115, 0.105, 0.24, 8), upperArm: cp(0.085, 0.22), forearm: cp(0.075, 0.24),
-    hand: sp(0.095, 8, 8), thigh: cp(0.115, 0.24), shin: cp(0.088, 0.36), sockTrim: cy(0.098, 0.095, 0.07, 10), boot,
-    soleStripe: new T.BoxGeometry(0.14, 0.04, 0.34), neck: cy(0.095, 0.115, 0.16, 8), head: sp(0.225, 14, 12),
-    brow: new T.BoxGeometry(0.22, 0.045, 0.05), hairCap: new T.SphereGeometry(0.242, 12, 10, 0, 6.283, 0, 1.76),
-    hairCrest: cp(0.07, 0.18), hairBun: sp(0.105, 8, 8), headband: new T.TorusGeometry(0.232, 0.026, 6, 16), shadowDisc: new T.CircleGeometry(0.84, 18),
-  };
+  const cy=(a,b,c,s)=>new T.CylinderGeometry(a,b,c,s),sp=(r,w,h)=>new T.SphereGeometry(r,w,h),cp=(r,l)=>new T.CapsuleGeometry(r,l,4,8);
+  const torso=new T.LatheGeometry([[.24,0],[.28,.14],[.27,.32],[.35,.58],[.39,.72],[.26,.8]].map(([r,y])=>new T.Vector2(r,y)),14);torso.scale(1.12,1,.72);
+  const boot=cp(.088,.22);boot.rotateX(1.571);
+  return{torso,collar:new T.TorusGeometry(.17,.038,6,14),hip:cy(.28,.32,.26,12),shortsLeg:cy(.145,.165,.3,10),shoulder:sp(.155,8,8),sleeve:cy(.115,.105,.24,8),upperArm:cp(.085,.22),forearm:cp(.075,.24),hand:sp(.095,8,8),thigh:cp(.115,.24),shin:cp(.088,.36),sockTrim:cy(.098,.095,.07,10),boot,soleStripe:new T.BoxGeometry(.14,.04,.34),neck:cy(.095,.115,.16,8),head:sp(.225,14,12),brow:new T.BoxGeometry(.22,.045,.05),hairCap:new T.SphereGeometry(.242,12,10,0,6.283,0,1.76),hairCrest:cp(.07,.18),hairBun:sp(.105,8,8),headband:new T.TorusGeometry(.232,.026,6,16),shadowDisc:new T.CircleGeometry(.84,18)};
 }
 
 function buildAthleteRig(p, match, g) {
-  const G = T.Group, msh = (geo, m, cs = false) => { const o = new T.Mesh(geo, m); if (cs) o.castShadow = true; return o; }, py = (o, y) => { o.position.y = y; return o; }, std = (color, roughness = 0.56, x = null) => new T.MeshStandardMaterial({ color, roughness, ...x });
-  const c = getClubSpec(p.team === 'home' ? match.homeClub : match.awayClub), gk = p.role === 'GK', kit = createJerseyTexture(c, p.number, gk);
-  const tM = std(0xffffff, 0.48, { map: kit, emissiveMap: kit, emissive: 0xffffff, emissiveIntensity: 0.18, metalness: 0.06 });
-  const slM = std(gk ? c.gkPrimary : c.primary, 0.52), colM = std(gk ? c.gkSecondary : c.secondary, 0.45), shM = std(gk ? c.gkSecondary : c.shorts, 0.62), soM = std(gk ? c.gkPrimary : c.socks, 0.65);
-  const skM = std(p.skin, 0.52), hrM = std(p.hair, 0.76), glM = std(gk ? '#FDE047' : p.skin, 0.38), btM = std('#0F172A', 0.28, { metalness: 0.22 }), soleM = std(gk ? '#FDE047' : c.accent, 0.3);
-  const group = new G(), rigRoot = new G(); rigRoot.scale.setScalar(1.75); group.add(rigRoot);
-  const contact = py(msh(g.shadowDisc, new T.MeshBasicMaterial({ color: 0x041207, transparent: true, opacity: 0.44, depthWrite: false })), 0.03); contact.rotation.x = -1.571; group.add(contact);
-  const pelvis = py(new G(), 0.94); rigRoot.add(pelvis); const hm = msh(g.hip, shM, true); hm.scale.set(1.1, 1, 0.78); pelvis.add(hm);
-  const torsoG = py(new G(), 0.11); pelvis.add(torsoG); const tm = msh(g.torso, tM, true); tm.rotation.y = Math.PI;
-  const cl = py(msh(g.collar, colM), 0.79); cl.rotation.x = 1.571; torsoG.add(tm, cl);
-  const headG = py(new G(), 0.83); torsoG.add(headG);
-  const hr = msh(g.hairCap, hrM), bw = msh(g.brow, hrM); hr.position.set(0, 0.265, -0.02); bw.position.set(0, 0.26, 0.205);
-  headG.add(py(msh(g.neck, skM), 0.04), py(msh(g.head, skM, true), 0.235), hr, bw);
-  if (p.hairStyle === 2) { const cr = msh(g.hairCrest, hrM); cr.rotation.x = 1.571; cr.position.set(0, 0.44, 0.03); headG.add(cr); }
-  else if (p.hairStyle === 3) { const bn = msh(g.hairBun, hrM); bn.position.set(0, 0.31, -0.23); headG.add(bn); }
-  else if (p.hairStyle === 4) { const hb = py(msh(g.headband, colM), 0.31); hb.rotation.x = 1.571; headG.add(hb); }
-  const mkA = (s) => { const sh = new G(), hn = py(msh(g.hand, glM), -0.64); sh.position.set(s * 0.44, 0.68, 0); hn.scale.setScalar(gk ? 1.42 : 0.9); sh.add(msh(g.shoulder, slM), py(msh(g.sleeve, slM, true), -0.14), py(msh(g.upperArm, skM, true), -0.24), py(msh(g.forearm, skM, true), -0.45), hn); torsoG.add(sh); return sh; };
-  const mkL = (s) => { const hip = new G(), kn = py(new G(), -0.43), bt = msh(g.boot, btM, true), ss = msh(g.soleStripe, soleM); hip.position.set(s * 0.165, -0.04, 0); bt.position.set(0, -0.43, 0.08); ss.position.set(0, -0.49, 0.08); kn.add(py(msh(g.shin, soM, true), -0.21), py(msh(g.sockTrim, colM), -0.06), bt, ss); hip.add(py(msh(g.shortsLeg, shM, true), -0.14), py(msh(g.thigh, skM, true), -0.28), kn); pelvis.add(hip); return { hip, knee: kn }; };
-  return { group, rigRoot, pelvis, torsoG, leftArm: mkA(-1), rightArm: mkA(1), leftLeg: mkL(-1), rightLeg: mkL(1), contact };
+  const G=T.Group,msh=(geo,m,cs=false)=>{const o=new T.Mesh(geo,m);if(cs)o.castShadow=true;return o;},py=(o,y)=>{o.position.y=y;return o;},std=(color,roughness=.56,x=null)=>new T.MeshStandardMaterial({color,roughness,...x});
+  const c=getClubSpec(p.team==='home'?match.homeClub:match.awayClub),gk=p.role==='GK',kit=createJerseyTexture(c,p.number,gk);
+  const tM=std(0xffffff,.48,{map:kit,emissiveMap:kit,emissive:0xffffff,emissiveIntensity:.18,metalness:.06}),slM=std(gk?c.gkPrimary:c.primary,.52),colM=std(gk?c.gkSecondary:c.secondary,.45),shM=std(gk?c.gkSecondary:c.shorts,.62),soM=std(gk?c.gkPrimary:c.socks,.65);
+  const skM=std(p.skin,.52),hrM=std(p.hair,.76),glM=std(gk?'#FDE047':p.skin,.38),btM=std('#0F172A',.28,{metalness:.22}),soleM=std(gk?'#FDE047':c.accent,.3);
+  const group=new G(),rigRoot=new G();rigRoot.scale.setScalar(1.75);group.add(rigRoot);
+  const contact=py(msh(g.shadowDisc,new T.MeshBasicMaterial({color:0x041207,transparent:true,opacity:.44,depthWrite:false})),.03);contact.rotation.x=-1.571;group.add(contact);
+  const pelvis=py(new G(),.94);rigRoot.add(pelvis);const hm=msh(g.hip,shM,true);hm.scale.set(1.1,1,.78);pelvis.add(hm);
+  const torsoG=py(new G(),.11);pelvis.add(torsoG);const tm=msh(g.torso,tM,true);tm.rotation.y=Math.PI;
+  const cl=py(msh(g.collar,colM),.79);cl.rotation.x=1.571;torsoG.add(tm,cl);
+  const headG=py(new G(),.83);torsoG.add(headG);const hr=msh(g.hairCap,hrM),bw=msh(g.brow,hrM);hr.position.set(0,.265,-.02);bw.position.set(0,.26,.205);
+  headG.add(py(msh(g.neck,skM),.04),py(msh(g.head,skM,true),.235),hr,bw);
+  if(p.hairStyle===2){const cr=msh(g.hairCrest,hrM);cr.rotation.x=1.571;cr.position.set(0,.44,.03);headG.add(cr);}
+  else if(p.hairStyle===3){const bn=msh(g.hairBun,hrM);bn.position.set(0,.31,-.23);headG.add(bn);}
+  else if(p.hairStyle===4){const hb=py(msh(g.headband,colM),.31);hb.rotation.x=1.571;headG.add(hb);}
+  const mkA=(s)=>{const sh=new G(),hn=py(msh(g.hand,glM),-.64);sh.position.set(s*.44,.68,0);hn.scale.setScalar(gk?1.42:.9);sh.add(msh(g.shoulder,slM),py(msh(g.sleeve,slM,true),-.14),py(msh(g.upperArm,skM,true),-.24),py(msh(g.forearm,skM,true),-.45),hn);torsoG.add(sh);return sh;};
+  const mkL=(s)=>{const hip=new G(),kn=py(new G(),-.43),bt=msh(g.boot,btM,true),ss=msh(g.soleStripe,soleM);hip.position.set(s*.165,-.04,0);bt.position.set(0,-.43,.08);ss.position.set(0,-.49,.08);kn.add(py(msh(g.shin,soM,true),-.21),py(msh(g.sockTrim,colM),-.06),bt,ss);hip.add(py(msh(g.shortsLeg,shM,true),-.14),py(msh(g.thigh,skM,true),-.28),kn);pelvis.add(hip);return{hip,knee:kn};};
+  return{group,rigRoot,pelvis,torsoG,leftArm:mkA(-1),rightArm:mkA(1),leftLeg:mkL(-1),rightLeg:mkL(1),contact};
 }
 
 function createJerseyTexture(c, num, gk) {
-  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const x = cv.getContext('2d'), p = gk ? c.gkPrimary : c.primary, s = gk ? c.gkSecondary : c.secondary;
-  x.fillStyle = p; x.fillRect(0, 0, 512, 256); x.fillStyle = s;
-  if (gk) { x.fillRect(0, 0, 512, 36); x.fillRect(0, 198, 512, 58); }
-  else if (c.pattern === 'sash') for (const o of [0, 256]) { x.beginPath(); x.moveTo(o, 256); x.lineTo(o + 195, 0); x.lineTo(o + 286, 0); x.lineTo(o + 92, 256); x.closePath(); x.fill(); }
-  else if (c.pattern === 'chevron') { x.fillRect(0, 62, 512, 48); x.fillStyle = '#0F172A'; x.fillRect(0, 110, 512, 12); }
-  else if (c.pattern === 'stripes') for (let px = 16; px < 512; px += 64) x.fillRect(px, 0, 28, 256);
-  else x.fillRect(0, 72, 512, 48);
-  x.fillStyle = s; x.fillRect(0, 0, 512, 18); x.fillStyle = c.accent; x.beginPath(); x.arc(42, 86, 13, 0, 6.283); x.fill();
-  const dk = ['#1E293B', '#0FA388', '#D92672', '#10B981'].includes(p), ns = String(num);
-  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = dk ? '#FFF' : '#0B1320'; x.strokeStyle = dk ? '#0B1320' : '#FFF';
-  x.font = '900 108px "Trebuchet MS",sans-serif'; x.lineWidth = 10; x.strokeText(ns, 256, 136); x.fillText(ns, 256, 136);
-  x.font = '900 58px "Trebuchet MS",sans-serif'; x.lineWidth = 6; x.strokeText(ns, 0, 122); x.fillText(ns, 0, 122); x.strokeText(ns, 512, 122); x.fillText(ns, 512, 122);
-  const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; return t;
+  const cv=document.createElement('canvas');cv.width=512;cv.height=256;const x=cv.getContext('2d'),p=gk?c.gkPrimary:c.primary,s=gk?c.gkSecondary:c.secondary;
+  x.fillStyle=p;x.fillRect(0,0,512,256);x.fillStyle=s;
+  if(gk){x.fillRect(0,0,512,36);x.fillRect(0,198,512,58);}
+  else if(c.pattern==='sash')for(const o of[0,256]){x.beginPath();x.moveTo(o,256);x.lineTo(o+195,0);x.lineTo(o+286,0);x.lineTo(o+92,256);x.closePath();x.fill();}
+  else if(c.pattern==='chevron'){x.fillRect(0,62,512,48);x.fillStyle='#0F172A';x.fillRect(0,110,512,12);}
+  else if(c.pattern==='stripes')for(let px=16;px<512;px+=64)x.fillRect(px,0,28,256);
+  else x.fillRect(0,72,512,48);
+  x.fillStyle=s;x.fillRect(0,0,512,18);x.fillStyle=c.accent;x.beginPath();x.arc(42,86,13,0,6.283);x.fill();
+  const dk=['#1E293B','#0FA388','#D92672','#10B981'].includes(p),ns=String(num);
+  x.textAlign='center';x.textBaseline='middle';x.fillStyle=dk?'#FFF':'#0B1320';x.strokeStyle=dk?'#0B1320':'#FFF';
+  x.font='900 108px "Trebuchet MS",sans-serif';x.lineWidth=10;x.strokeText(ns,256,136);x.fillText(ns,256,136);
+  x.font='900 58px "Trebuchet MS",sans-serif';x.lineWidth=6;x.strokeText(ns,0,122);x.fillText(ns,0,122);x.strokeText(ns,512,122);x.fillText(ns,512,122);
+  const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;return t;
 }
 
 function animateAthletePose(r, p, ph, sT, t) {

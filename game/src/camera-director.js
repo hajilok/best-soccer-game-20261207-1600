@@ -39,7 +39,7 @@ export function stepCameraDirector(c, m, dt) {
   }
   let px = 0, py = 35.8, pz = 81.0, lx = 0, ly = 1.4, lz = -2.2, fov = 39.2;
   if (m.phase === 'kickoff_menu') { const o = Math.sin(m.elapsedRealSeconds * 0.22) * 7.5; px = o; py = 36.2; pz = 81.8; lx = o * 0.22; ly = 1.6; lz = -2.8; }
-  else if (m.phase === 'fulltime') { const o = Math.sin(m.elapsedRealSeconds * 0.24) * 4.5; px = -14 + o; py = 10.2; pz = 33.5; lx = 10.5; ly = 3; lz = -6; fov = 38; }
+  else if (m.phase === 'fulltime') { const o = Math.sin(m.elapsedRealSeconds * 0.22) * 2.4; px = -12.5 + o; py = 9.8; pz = 32; lx = 6; ly = 3.6; lz = -6.5; fov = 40; }
   else if (m.phase === 'goal_celebration') { const s = m.goalBanner?.goalSide === 'west' ? -1 : 1; px = s * 24.5; py = 11.2; pz = 33; lx = s * 44.5; ly = 3.1; lz = clamp(m.ball.y * 0.3, -5, 5); fov = 36; }
   else if (m.phase === 'set_piece' && m.pendingRestart?.kind === 'corner') { const r = m.pendingRestart, s = r.x > 0 ? 1 : -1; px = s * 26; py = 23; pz = 47; lx = s * 43; ly = 1.6; lz = clamp(r.y * 0.35, -10, 10); fov = 35; }
   else if (c.mode === 'end-to-end') { px = clamp(m.ball.x - 36, -68, 22); py = 22; pz = clamp(m.ball.y * 0.52, -16, 16); lx = clamp(m.ball.x + 18, -32, 52); ly = 1.2; lz = clamp(m.ball.y * 0.45, -14, 14); fov = 38; }

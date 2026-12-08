@@ -39,7 +39,7 @@ export function updateStadiumScene3D(s, m, dt) {
   if (ck !== s.lastClubKey) { s.lastClubKey = ck; s.dugoutTrims[0].color.set(hS.primary); s.dugoutTrims[1].color.set(aS.primary); s.flags.forEach((f, i) => f.mat.color.set(i < 2 ? hS.primary : aS.secondary)); renderStadiumSignage(s, 'tifo', hS, aS); }
   const isG = m?.phase === 'goal_celebration' || m?.phase === 'goal_replay';
   s.accentFascia.color.set(isG ? ((Math.floor(t * 7) & 1) ? '#FDE047' : '#EF4444') : hS.primary);
-  s.trophy.group.visible = m?.phase === 'fulltime'; if (s.trophy.group.visible) s.trophy.cup.rotation.y = t * 0.9;
+  s.trophy.group.visible = m?.phase === 'fulltime' && (m?.score?.home ?? 0) !== (m?.score?.away ?? 0); if (s.trophy.group.visible) s.trophy.cup.rotation.y = t * 0.9;
   s.led.tex.offset.x = (s.led.tex.offset.x + d * (isG ? 0.44 : 0.085)) % 1;
   const fb = isG ? (Math.floor(t * 6.5) & 1) : 0, lk = `${ck}:${isG ? 1 : 0}:${fb}`;
   if (lk !== s.lastLedKey) { s.lastLedKey = lk; renderStadiumSignage(s, 'led', hS, aS, isG, fb === 1); }
@@ -87,64 +87,57 @@ function buildStadiumArena(sc) {
   for(const s of[-1,1])for(let i=-3;i<=3;i++)tr.push([s*69,18.5,i*11.5,14.8,.75,.5]);
   sc.add(instB(tr,trM,false));
 
-  const mM = std(0x2b394d, 0.42, 0.72), lM = bas({ color: 0xfffcf2 }), ms = new IM(new CG(0.42, 0.95, 34, 8), mM, 4); ms.castShadow = true; ms.frustumCulled = false;
-  const { material: bM, uniforms: beamUniforms } = createFloodlightBeamMaterial(), [cc, cx] = mkCv(64, 64), cg = cx.createRadialGradient(32, 32, 2, 32, 32, 31);
-  cg.addColorStop(0, 'rgba(255,253,240,.96)'); cg.addColorStop(0.32, 'rgba(210,236,255,.46)'); cg.addColorStop(1, 'rgba(210,236,255,0)'); cx.fillStyle = cg; cx.fillRect(0, 0, 64, 64);
-  const cM = new T.SpriteMaterial({ map: new CT(cc), transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.88 });
-  const addC = (x, y, z, s) => { const sp = new T.Sprite(cM); sp.position.set(x, y, z); sp.scale.set(s, s * 0.68, 1); sc.add(sp); };
-  const addB = (ox, oy, oz, tx, ty, tz, r0, r1) => { const o = new V3(ox, oy, oz), tg = new V3(tx, ty, tz), l = o.distanceTo(tg), g = new CG(r0, r1, l, 16, 1, true); g.rotateX(-1.571); g.translate(0, 0, l / 2); const m = new M(g, bM); m.position.copy(o); m.lookAt(tg); sc.add(m); };
-  const hG = new BG(9.6, 4.6, 1), fG = new PG(8.8, 3.8);
-  [[-61, -44], [61, -44], [-72, 48], [72, 48]].forEach(([tx, tz], i) => {
-    const h = tz < 0 ? 28.5 : 38; dm.position.set(tx, h / 2, tz); dm.rotation.set(0, 0, 0); dm.scale.set(1, h / 34, 1); dm.updateMatrix(); ms.setMatrixAt(i, dm.matrix);
-    const hd = pos(new G(), tx, h + 1, tz); hd.lookAt(tx * 0.25, 0, tz * 0.1); hd.add(pos(new M(hG, mM), 0, 0, -0.35), pos(new M(fG, lM), 0, 0, 0.24)); sc.add(hd);
-    addB(tx, h + 0.5, tz, tx * 0.22, 0, tz * 0.08, 2.4, 21); addC(tx, h + 1, tz + (tz < 0 ? 1.2 : -1.2), 20);
+  const mM=std(0x2b394d,.42,.72),lM=bas({color:0xfffcf2}),ms=new IM(new CG(.42,.95,34,8),mM,4);ms.castShadow=true;ms.frustumCulled=false;
+  const{material:bM,uniforms:beamUniforms}=createFloodlightBeamMaterial(),[cc,cx]=mkCv(64,64),cg=cx.createRadialGradient(32,32,2,32,32,31);
+  cg.addColorStop(0,'rgba(255,253,240,.96)');cg.addColorStop(.32,'rgba(210,236,255,.46)');cg.addColorStop(1,'rgba(210,236,255,0)');cx.fillStyle=cg;cx.fillRect(0,0,64,64);
+  const cM=new T.SpriteMaterial({map:new CT(cc),transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.88});
+  const addC=(x,y,z,s)=>{const sp=new T.Sprite(cM);sp.position.set(x,y,z);sp.scale.set(s,s*.68,1);sc.add(sp);};
+  const addB=(ox,oy,oz,tx,ty,tz,r0,r1)=>{const o=new V3(ox,oy,oz),tg=new V3(tx,ty,tz),l=o.distanceTo(tg),g=new CG(r0,r1,l,16,1,true);g.rotateX(-1.571);g.translate(0,0,l/2);const m=new M(g,bM);m.position.copy(o);m.lookAt(tg);sc.add(m);};
+  const hG=new BG(9.6,4.6,1),fG=new PG(8.8,3.8);
+  [[-61,-44],[61,-44],[-72,48],[72,48]].forEach(([tx,tz],i)=>{
+    const h=tz<0?28.5:38;dm.position.set(tx,h/2,tz);dm.rotation.set(0,0,0);dm.scale.set(1,h/34,1);dm.updateMatrix();ms.setMatrixAt(i,dm.matrix);
+    const hd=pos(new G(),tx,h+1,tz);hd.lookAt(tx*.25,0,tz*.1);hd.add(pos(new M(hG,mM),0,0,-.35),pos(new M(fG,lM),0,0,.24));sc.add(hd);
+    addB(tx,h+.5,tz,tx*.22,0,tz*.08,2.4,21);addC(tx,h+1,tz+(tz<0?1.2:-1.2),20);
   });
-  for (const [rx, tx, tz] of [[-42, -24, 4], [-15, -6, 6], [15, 6, 6], [42, 24, 4]]) {
-    const pd = pos(new G(), rx, 26.5, -42.2); pd.lookAt(tx, 0, tz); pd.add(box(7.2, 1.9, 0.85, mM), pos(pln(6.6, 1.4, lM), 0, 0, 0.46)); sc.add(pd);
-    addB(rx, 26.2, -41.8, tx, 0, tz, 1.9, 15.5); addC(rx, 26.4, -41.2, 14.5);
+  for(const[rx,tx,tz]of[[-42,-24,4],[-15,-6,6],[15,6,6],[42,24,4]]){
+    const pd=pos(new G(),rx,26.5,-42.2);pd.lookAt(tx,0,tz);pd.add(box(7.2,1.9,.85,mM),pos(pln(6.6,1.4,lM),0,0,.46));sc.add(pd);
+    addB(rx,26.2,-41.8,tx,0,tz,1.9,15.5);addC(rx,26.4,-41.2,14.5);
   }
-  ms.instanceMatrix.needsUpdate = true; sc.add(ms);
-
-  const tifoMats = [[-36, 9.2, -50.8, 0, 14, 2.3, 'home'], [36, 9.2, -50.8, 0, 14, 2.3, 'away'], [-59.4, 2.2, -16, 1.571, 13, 2, 'home'], [-59.4, 2.2, 16, 1.571, 13, 2, 'home'], [59.4, 2.2, -16, -1.571, 13, 2, 'home'], [59.4, 2.2, 16, -1.571, 13, 2, 'away']].map(([x, y, z, ry, w, h, side]) => {
-    const [cv, ctx] = mkCv(256, 48), tex = mkT(cv), m = pos(pln(w, h, bas({ map: tex })), x, y, z); m.rotation.y = ry; sc.add(m); return { ctx, tex, side };
+  ms.instanceMatrix.needsUpdate=true;sc.add(ms);
+  const tifoMats=[[-36,9.2,-50.8,0,14,2.3,'home'],[36,9.2,-50.8,0,14,2.3,'away'],[-59.4,2.2,-16,1.571,13,2,'home'],[-59.4,2.2,16,1.571,13,2,'home'],[59.4,2.2,-16,-1.571,13,2,'home'],[59.4,2.2,16,-1.571,13,2,'away']].map(([x,y,z,ry,w,h,side])=>{
+    const[cv,ctx]=mkCv(256,48),tex=mkT(cv),m=pos(pln(w,h,bas({map:tex})),x,y,z);m.rotation.y=ry;sc.add(m);return{ctx,tex,side};
   });
-  const [jcv, jctx] = mkCv(512, 128), jtex = mkT(jcv), jg = pos(new G(), 0, 22.8, -47.5), jbm = std(0x101826, 0.4, 0.72);
-  jg.add(box(18.6, 5, 0.9, jbm), pos(pln(17.6, 4.3, bas({ map: jtex })), 0, 0, 0.48), pos(box(0.35, 5.2, 0.35, jbm), -6.5, 4.6, 0), pos(box(0.35, 5.2, 0.35, jbm), 6.5, 4.6, 0)); sc.add(jg);
-  const [lcv, lctx] = mkCv(1024, 64), ltex = mkT(lcv, true); ltex.wrapT = T.ClampToEdgeWrapping; const lm = bas({ map: ltex }), sg = scUv(new PG(68, 1.15), 2.15);
-  const lw = pos(new M(sg, lm), -58.2, 0.62, 0), le = pos(new M(sg, lm), 58.2, 0.62, 0); lw.rotation.y = 1.571; le.rotation.y = -1.571;
-  sc.add(pos(new M(scUv(new PG(108, 1.15), 3.4), lm), 0, 0.62, -38.4), lw, le);
-  const fm = std(0x1e293b, 0.45, 0.65), gm = std(0x93c5fd, 0.15, 0.2, { transparent: true, opacity: 0.38, side: DS });
-  const dugoutTrims = [-18, 18].map((dx, i) => { const g = pos(new G(), dx, 0, -36.8), b = pos(box(8.6, 0.24, 2.5, fm), 0, 0.12, 0); b.castShadow = b.receiveShadow = true; const cp = pos(box(8.6, 0.12, 2.3, gm), 0, 2.08, -0.1); cp.rotation.x = 0.18; const tm = bas({ color: i ? 0x38bdf8 : 0xf6b71d }); g.add(b, pos(box(7.6, 0.72, 0.55, fm), 0, 0.56, -0.58), cp, pos(pln(8.4, 1.9, gm), 0, 1.05, -1.15), pos(box(8.6, 0.14, 0.14, tm), 0, 2.28, 1.02)); sc.add(g); return tm; });
-  const { halfLength: hl, halfWidth: hw } = P, pm = new IM(new CG(0.04, 0.04, 1.78, 6), std(0xf8fafc, 0.35, 0.25), 4); pm.frustumCulled = false;
-  const flags = [[-hl, -hw, 0.3], [-hl, hw, 1.7], [hl, -hw, 3.1], [hl, hw, 4.5]].map(([cx2, cz, ph], i) => {
-    dm.position.set(cx2, 0.89, cz); dm.rotation.set(0, 0, 0); dm.scale.set(1, 1, 1); dm.updateMatrix(); pm.setMatrixAt(i, dm.matrix);
-    const geo = new PG(0.76, 0.46, 6, 2), p = geo.attributes.position, uF = new Float32Array(p.count);
-    for (let vi = 0; vi < p.count; vi++) { const px = p.getX(vi) + 0.38, u = clamp(px / 0.76, 0, 1); uF[vi] = u; p.setXYZ(vi, px, p.getY(vi) * (1 - u * 0.72), 0); }
-    const mat = std(i < 2 ? 0xf6b71d : 0x38bdf8, 0.6, 0, { side: DS }), cl = pos(new M(geo, mat), cx2, 1.52, cz); cl.rotation.y = cx2 < 0 ? -0.35 : Math.PI + 0.35; sc.add(cl); return { geo, base: new Float32Array(p.array), uF, ph, mat };
+  const[jcv,jctx]=mkCv(512,128),jtex=mkT(jcv),jg=pos(new G(),0,22.8,-47.5),jbm=std(0x101826,.4,.72);
+  jg.add(box(18.6,5,.9,jbm),pos(pln(17.6,4.3,bas({map:jtex})),0,0,.48),pos(box(.35,5.2,.35,jbm),-6.5,4.6,0),pos(box(.35,5.2,.35,jbm),6.5,4.6,0));sc.add(jg);
+  const[lcv,lctx]=mkCv(1024,64),ltex=mkT(lcv,true);ltex.wrapT=T.ClampToEdgeWrapping;const lm=bas({map:ltex}),sg=scUv(new PG(68,1.15),2.15);
+  const lw=pos(new M(sg,lm),-58.2,.62,0),le=pos(new M(sg,lm),58.2,.62,0);lw.rotation.y=1.571;le.rotation.y=-1.571;
+  sc.add(pos(new M(scUv(new PG(108,1.15),3.4),lm),0,.62,-38.4),lw,le);
+  const fm=std(0x1e293b,.45,.65),gm=std(0x93c5fd,.15,.2,{transparent:true,opacity:.38,side:DS});
+  const dugoutTrims=[-18,18].map((dx,i)=>{const g=pos(new G(),dx,0,-36.8),b=pos(box(8.6,.24,2.5,fm),0,.12,0);b.castShadow=b.receiveShadow=true;const cp=pos(box(8.6,.12,2.3,gm),0,2.08,-.1);cp.rotation.x=.18;const tm=bas({color:i?0x38bdf8:0xf6b71d});g.add(b,pos(box(7.6,.72,.55,fm),0,.56,-.58),cp,pos(pln(8.4,1.9,gm),0,1.05,-1.15),pos(box(8.6,.14,.14,tm),0,2.28,1.02));sc.add(g);return tm;});
+  const{halfLength:hl,halfWidth:hw}=P,pm=new IM(new CG(.04,.04,1.78,6),std(0xf8fafc,.35,.25),4);pm.frustumCulled=false;
+  const flags=[[-hl,-hw,.3],[-hl,hw,1.7],[hl,-hw,3.1],[hl,hw,4.5]].map(([cx2,cz,ph],i)=>{
+    dm.position.set(cx2,.89,cz);dm.rotation.set(0,0,0);dm.scale.set(1,1,1);dm.updateMatrix();pm.setMatrixAt(i,dm.matrix);
+    const geo=new PG(.76,.46,6,2),p=geo.attributes.position,uF=new Float32Array(p.count);
+    for(let vi=0;vi<p.count;vi++){const px=p.getX(vi)+.38,u=clamp(px/.76,0,1);uF[vi]=u;p.setXYZ(vi,px,p.getY(vi)*(1-u*.72),0);}
+    const mat=std(i<2?0xf6b71d:0x38bdf8,.6,0,{side:DS}),cl=pos(new M(geo,mat),cx2,1.52,cz);cl.rotation.y=cx2<0?-.35:Math.PI+.35;sc.add(cl);return{geo,base:new Float32Array(p.array),uF,ph,mat};
   });
-  pm.instanceMatrix.needsUpdate = true; sc.add(pm);
-
-  const tg = pos(new G(), -2.5, 0, 0); tg.visible = false; const gd = std(0xfacc15, 0.22, 0.88, { emissive: 0x92400e, emissiveIntensity: 0.32 }), tbm = std(0x0f172a, 0.35, 0.65);
-  const cyl = (r0, r1, h, m, y) => pos(new M(new CG(r0, r1, h, 20), m), 0, y, 0);
-  tg.add(cyl(2.8, 3.3, 0.65, tbm, 0.32), cyl(2.85, 2.85, 0.14, bas({ color: 0xfde047 }), 0.68), cyl(0.95, 1.25, 1.3, tbm, 1.3));
-  const cup = pos(new G(), 0, 2, 0); cup.add(new M(new T.LatheGeometry([[0.2, 0], [0.42, 0.25], [0.22, 0.75], [0.85, 1.55], [0.95, 2.15], [0.78, 2.2]].map(([r, y]) => new T.Vector2(r, y)), 20), gd));
-  for (const s of [-1, 1]) { const h = pos(new M(new T.TorusGeometry(0.42, 0.08, 8, 16, Math.PI), gd), s * 0.85, 1.65, 0); h.rotation.z = s * -1.571; cup.add(h); }
-  const { material: spM } = createFloodlightBeamMaterial(); spM.uniforms.uColor.value.setHex(0xfef08a); spM.uniforms.uOpacity.value = 0.24;
-  tg.add(cup, pos(new M(new CG(1.4, 5.2, 22, 18, 1, true), spM), 0, 11.5, 0)); sc.add(tg);
-  return { beamUniforms, jumbotron: { canvas: jcv, ctx: jctx, tex: jtex }, led: { canvas: lcv, ctx: lctx, tex: ltex }, dugoutTrims, flags, accentFascia, tifoMats, trophy: { group: tg, cup } };
+  pm.instanceMatrix.needsUpdate=true;sc.add(pm);
+  const tg=pos(new G(),-2.5,0,0);tg.visible=false;const gd=std(0xfacc15,.22,.88,{emissive:0x92400e,emissiveIntensity:.32}),tbm=std(0x0f172a,.35,.65);
+  const cyl=(r0,r1,h,m,y)=>pos(new M(new CG(r0,r1,h,20),m),0,y,0);
+  tg.add(cyl(2.8,3.3,.65,tbm,.32),cyl(2.85,2.85,.14,bas({color:0xfde047}),.68),cyl(.95,1.25,1.3,tbm,1.3));
+  const cup=pos(new G(),0,2,0);cup.add(new M(new T.LatheGeometry([[.2,0],[.42,.25],[.22,.75],[.85,1.55],[.95,2.15],[.78,2.2]].map(([r,y])=>new T.Vector2(r,y)),20),gd));
+  for(const s of[-1,1]){const h=pos(new M(new T.TorusGeometry(.42,.08,8,16,Math.PI),gd),s*.85,1.65,0);h.rotation.z=s*-1.571;cup.add(h);}
+  const{material:spM}=createFloodlightBeamMaterial();spM.uniforms.uColor.value.setHex(0xfef08a);spM.uniforms.uOpacity.value=.24;
+  tg.add(cup,pos(new M(new CG(1.4,5.2,22,18,1,true),spM),0,11.5,0));sc.add(tg);
+  return{beamUniforms,jumbotron:{canvas:jcv,ctx:jctx,tex:jtex},led:{canvas:lcv,ctx:lctx,tex:ltex},dugoutTrims,flags,accentFascia,tifoMats,trophy:{group:tg,cup}};
 }
 
 function renderStadiumSignage(s, kind, hS, aS, a1, a2, a3, a4, a5) {
-  const tx = (x, txt, px, py, sz, col, al = 'center', wt = 900) => { x.fillStyle = col; x.font = `${wt} ${sz}px "Trebuchet MS",sans-serif`; x.textAlign = al; x.textBaseline = 'middle'; x.fillText(txt, px, py); };
-  if (kind === 'tifo') { for (const t of s.tifoMats) { const c = t.side === 'home' ? hS : aS, x = t.ctx; x.fillStyle = c.secondary; x.fillRect(0, 0, 256, 48); x.fillStyle = c.primary; x.fillRect(0, 0, 256, 7); x.fillRect(0, 41, 256, 7); tx(x, t.side === 'home' ? `★ ${c.name} ★` : `◆ ${c.name} ◆`, 128, 25, 22, c.primary === '#F8FAFC' ? '#FFF' : '#FEF9C3'); t.tex.needsUpdate = true; } return; }
-  if (kind === 'led') {
-    const x = s.led.ctx;
-    if (a1) { x.fillStyle = a2 ? '#dc2626' : '#f59e0b'; x.fillRect(0, 0, 1024, 64); tx(x, 'GOAL!   GOAL!   GOAL!   SOLARIA NIGHT CUP', 512, 34, 36, a2 ? '#fef08a' : '#fff'); }
-    else { const gr = x.createLinearGradient(0, 0, 1024, 0); gr.addColorStop(0, '#0c1b36'); gr.addColorStop(0.5, '#132b54'); gr.addColorStop(1, '#0c1b36'); x.fillStyle = gr; x.fillRect(0, 0, 1024, 64); x.fillStyle = hS.primary; x.fillRect(0, 0, 1024, 5); x.fillStyle = aS.accent; x.fillRect(0, 59, 1024, 5); tx(x, `SOLARIA NIGHT CUP  •  ${hS.name} vs ${aS.name}  •  SHAPE THE MOVE`, 512, 34, 24, '#f8fafc', 'center', 800); }
-    s.led.tex.needsUpdate = true; return;
-  }
-  const x = s.jumbotron.ctx; x.fillStyle = '#071122'; x.fillRect(0, 0, 512, 128);
-  if ((a4 === 'goal_celebration' || a4 === 'goal_replay') && a5) { const g = x.createLinearGradient(0, 0, 512, 128); g.addColorStop(0, '#b91c1c'); g.addColorStop(0.5, '#f59e0b'); g.addColorStop(1, '#b91c1c'); x.fillStyle = g; x.fillRect(4, 4, 504, 120); tx(x, 'GOAL!', 256, 48, 44, '#fff'); tx(x, `${(a5.scorerName || 'STRIKER').toUpperCase()}  ${a5.minute || 1}'  •  ${a1} - ${a2}`, 256, 95, 22, '#fef9c3', 'center', 800); }
-  else { x.strokeStyle = '#2b4774'; x.lineWidth = 3; x.strokeRect(4, 4, 504, 120); x.fillStyle = hS.primary; x.fillRect(18, 28, 14, 72); x.fillStyle = aS.secondary; x.fillRect(480, 28, 14, 72); tx(x, hS.short, 44, 66, 36, '#f8fafc', 'left'); tx(x, aS.short, 468, 66, 36, '#f8fafc', 'right'); tx(x, `${a1}  -  ${a2}`, 256, 56, 48, '#fde047'); const mn = Math.floor(a3), sc2 = Math.floor((a3 - mn) * 60); tx(x, `SOLARIA NIGHT CUP  •  ${a4 === 'halftime' ? 'HALF TIME' : a4 === 'fulltime' ? 'FULL TIME · 90:00' : `${String(mn).padStart(2, '0')}:${String(sc2).padStart(2, '0')}`}`, 256, 102, 20, '#93c5fd', 'center', 700); }
-  s.jumbotron.tex.needsUpdate = true;
+  const tx=(x,txt,px,py,sz,col,al='center',wt=900)=>{x.fillStyle=col;x.font=`${wt} ${sz}px "Trebuchet MS",sans-serif`;x.textAlign=al;x.textBaseline='middle';x.fillText(txt,px,py);};
+  if(kind==='tifo'){for(const t of s.tifoMats){const c=t.side==='home'?hS:aS,x=t.ctx;x.fillStyle=c.secondary;x.fillRect(0,0,256,48);x.fillStyle=c.primary;x.fillRect(0,0,256,7);x.fillRect(0,41,256,7);tx(x,t.side==='home'?`★ ${c.name} ★`:`◆ ${c.name} ◆`,128,25,22,c.primary==='#F8FAFC'?'#FFF':'#FEF9C3');t.tex.needsUpdate=true;}return;}
+  if(kind==='led'){const x=s.led.ctx;if(a1){x.fillStyle=a2?'#dc2626':'#f59e0b';x.fillRect(0,0,1024,64);tx(x,'GOAL!   GOAL!   GOAL!   SOLARIA NIGHT CUP',512,34,36,a2?'#fef08a':'#fff');}else{const gr=x.createLinearGradient(0,0,1024,0);gr.addColorStop(0,'#0c1b36');gr.addColorStop(.5,'#132b54');gr.addColorStop(1,'#0c1b36');x.fillStyle=gr;x.fillRect(0,0,1024,64);x.fillStyle=hS.primary;x.fillRect(0,0,1024,5);x.fillStyle=aS.accent;x.fillRect(0,59,1024,5);tx(x,`SOLARIA NIGHT CUP  •  ${hS.name} vs ${aS.name}  •  SHAPE THE MOVE`,512,34,24,'#f8fafc','center',800);}s.led.tex.needsUpdate=true;return;}
+  const x=s.jumbotron.ctx;x.fillStyle='#071122';x.fillRect(0,0,512,128);
+  if((a4==='goal_celebration'||a4==='goal_replay')&&a5){const g=x.createLinearGradient(0,0,512,128);g.addColorStop(0,'#b91c1c');g.addColorStop(.5,'#f59e0b');g.addColorStop(1,'#b91c1c');x.fillStyle=g;x.fillRect(4,4,504,120);tx(x,'GOAL!',256,48,44,'#fff');tx(x,`${(a5.scorerName||'STRIKER').toUpperCase()}  ${a5.minute||1}'  •  ${a1} - ${a2}`,256,95,22,'#fef9c3','center',800);}
+  else{x.strokeStyle='#2b4774';x.lineWidth=3;x.strokeRect(4,4,504,120);x.fillStyle=hS.primary;x.fillRect(18,28,14,72);x.fillStyle=aS.secondary;x.fillRect(480,28,14,72);tx(x,hS.short,44,66,36,'#f8fafc','left');tx(x,aS.short,468,66,36,'#f8fafc','right');tx(x,`${a1}  -  ${a2}`,256,56,48,'#fde047');const mn=Math.floor(a3),sc2=Math.floor((a3-mn)*60);tx(x,`SOLARIA NIGHT CUP  •  ${a4==='halftime'?'HALF TIME':a4==='fulltime'?'FULL TIME · 90:00':`${String(mn).padStart(2,'0')}:${String(sc2).padStart(2,'0')}`}`,256,102,20,'#93c5fd','center',700);}
+  s.jumbotron.tex.needsUpdate=true;
 }

@@ -92,8 +92,22 @@ export function recordMatchEvent(m, type, text, team = 'home') { m.eventToast = 
 
 export function finishMatchFullTime(m, au, rng = null) {
   m.phase = 'fulltime'; m.clockMinutes = MC.fullMatchMinutes; m.half = 2; clrChg(m); m.pressTrap = null; m.passChainTrail = [];
-  skipGoalReplay(m.camera3d); const wt = m.score.home >= m.score.away ? 'home' : 'away';
-  for (const s of ['west', 'east']) { triggerGoalLineEruption(m.crowd, wt, s, 0, 1.5, rng, m); m.crowd.nets[s].impactTimer = 0; m.crowd.nets[s].displacements.fill(0); m.crowd.nets[s].velocities.fill(0); }
+  skipGoalReplay(m.camera3d); const dr = m.score.home === m.score.away, wt = m.score.home > m.score.away ? 'home' : 'away';
+  const clr = { vx: 0, vy: 0, diveTimer: 0, slideTimer: 0, slideRecovery: 0, kickAnim: 0, tackleAnim: 0, jumpTimer: 0, makingRun: false, isSprinting: false };
+  const spots = [[-11.4, -2.4, 1.2, 1], [-8.2, -5.4, 1.3, 1.4], [-7.2, 3.8, 1.1, 2.1], [2.2, -5, 1.6, 1.2], [-5.4, -2.2, 1.4, 1.6], [3.4, 2.2, 1.7, 2.4], [-1.8, 4.4, 1.5, 0.9]];
+  let wi = 0, li = 0;
+  for (const p of m.players) {
+    if (!dr && p.team === wt) { const [x, y, f, cp] = spots[wi++] ?? [-2.5, 5, 1.4, 1]; Object.assign(p, clr, { x, y, facing: f, celebratePhase: cp }); }
+    else { const i = dr ? (p.team === 'home' ? wi++ : li++) : li++; Object.assign(p, clr, { x: dr ? (p.team === 'home' ? -1 : 1) * (4 + i * 2.2) : -20 - i * 2.4, y: -10 + i * 3.4, facing: 1.5, celebratePhase: 0 }); }
+  }
+  resetBallAt(m.ball, -26, -16, 0); Object.assign(m.camera3d, { posX: -12.5, posY: 9.8, posZ: 32, lookX: 6, lookY: 3.6, lookZ: -6.5, fov: 40, shake: 0 });
+  if (!dr) {
+    const pal = [...getClubSpec(wt === 'home' ? m.homeClub : m.awayClub).crowdBias, '#FFFFFF'], R = (a, b) => (rng ? rng.range(a, b) : (a + b) / 2);
+    for (const s of ['west', 'east']) { triggerGoalLineEruption(m.crowd, wt, s, 0, 1.5, rng, m); m.crowd.nets[s].impactTimer = 0; m.crowd.nets[s].displacements.fill(0); m.crowd.nets[s].velocities.fill(0); }
+    for (let i = 0; i < 120; i++) m.crowd.confetti.push({ x: R(-14, 8), y: R(-10, 10), z: R(6, 18), vx: R(-1.2, 1.2), vy: R(-1.2, 1.2), vz: R(0.4, 2.4), rot: R(0, 6.28), spin: R(-6, 6), scale: R(0.7, 1.2), color: pal[i % pal.length], life: R(2.6, 3.8) });
+    for (const px of [-9.5, 4.5]) for (let k = 0; k < 20; k++) m.crowd.pyro.push({ x: px + R(-0.6, 0.6), y: -6.5 + R(-0.5, 0.5), z: 0.9 + R(0, 0.5), vx: R(-1.4, 1.4), vy: R(-1.2, 1.2), vz: R(5.5, 13), scale: R(0.5, 0.95), color: ['#FFF7D6', '#FDE047', '#FB923C'][k % 3], life: R(0.6, 1.2), maxLife: 1.2 });
+    if (m.crowd.confetti.length > 320) m.crowd.confetti.splice(0, m.crowd.confetti.length - 320);
+  }
   au?.playRefereeWhistle('fulltime');
 }
 

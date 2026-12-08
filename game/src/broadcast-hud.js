@@ -42,9 +42,9 @@ export function renderKickoffLobby(c, m, vw, vh) {
 export function renderFullTimeReport(c, m, vw, vh) {
   m.uiHitboxes = []; const [bx, tx, Q] = hudTools(), h = getClubSpec(m.homeClub), a = getClubSpec(m.awayClub), hw = m.score.home > m.score.away, dr = m.score.home === m.score.away;
   const cw = 468, cx = vw - cw - 22, cy = Math.round((vh - 596) / 2) + 6, mx = cx + cw / 2; c.save();
-  bx(c, 22, vh - 96, 590, 72, 12, Q.d, 'rgba(246,183,29,.88)', 2.2); drawClubCrest(c, 60, vh - 60, 23, hw ? h : a);
+  bx(c, 22, vh - 96, 590, 72, 12, Q.d, dr ? 'rgba(52,211,153,.88)' : 'rgba(246,183,29,.88)', 2.2); drawClubCrest(c, 60, vh - 60, 23, hw || dr ? h : a);
   tx(c, hw ? `CHAMPIONS · ${h.name}` : dr ? 'HONORS EVEN · ESTADIO SOLARIA' : `WINNERS · ${a.name}`, 96, vh - 71, 22, 900, Q.y, 'left');
-  tx(c, 'SOLARIA NIGHT CUP · TROPHY CEREMONY', 96, vh - 43, 13.5, 800, Q.l, 'left');
+  tx(c, dr ? 'SOLARIA NIGHT CUP · FINAL WHISTLE' : 'SOLARIA NIGHT CUP · TROPHY CEREMONY', 96, vh - 43, 13.5, 800, Q.l, 'left');
   bx(c, cx, cy, cw, 596, 16, Q.d, hw ? 'rgba(246,183,29,.88)' : 'rgba(96,165,250,.88)', 2.5);
   bx(c, cx + 2, cy + 2, cw - 4, 56, [14, 14, 0, 0], hw ? Q.g : dr ? '#34D399' : '#2563EB');
   tx(c, 'FULL TIME  ·  90:00', mx, cy + 31, 26, 900, hw || dr ? Q.k : '#FFF');
