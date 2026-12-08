@@ -1,10 +1,10 @@
-// 3D Broadcast Camera Director & Instant Goal Replay ring buffer.
-import { MATCH_CLOCK, clamp } from './config.js';
+// 3D Broadcast Camera Director: Broadcast Wide, Dynamic Tele, End-to-End Pro, Goal Cam, Trophy Finale, and Instant Replay.
+import { MATCH_CLOCK, clamp } from './match-rules.js';
 
 export const CAMERA_MODES = ['broadcast', 'dynamic', 'end-to-end'];
 
 export function createCameraDirector() {
-  return { mode: 'broadcast', posX: 0, posY: 38.8, posZ: 88, lookX: 0, lookY: 2.8, lookZ: -7.2, fov: 38, shake: 0, replayBuffer: [], replayActive: false, replayIndex: 0, replayTimer: 0, replayGoalSide: 'east', replayFrame: null };
+  return { mode: 'broadcast', posX: 0, posY: 35.8, posZ: 81.0, lookX: 0, lookY: 1.4, lookZ: -2.2, fov: 39.2, shake: 0, replayBuffer: [], replayActive: false, replayIndex: 0, replayTimer: 0, replayGoalSide: 'east', replayFrame: null };
 }
 
 export function cycleCameraMode(c) { return (c.mode = CAMERA_MODES[(CAMERA_MODES.indexOf(c.mode) + 1) % CAMERA_MODES.length]); }
@@ -32,23 +32,23 @@ export function stepCameraDirector(c, m, dt) {
   if (c.replayActive && c.replayBuffer.length) {
     c.replayIndex += dt * 60 * 0.44; c.replayTimer -= dt;
     const i = clamp(Math.floor(c.replayIndex), 0, c.replayBuffer.length - 1); c.replayFrame = c.replayBuffer[i];
-    const b = c.replayFrame.ball; const s = c.replayGoalSide === 'east' ? 1 : -1;
-    lerpCam(c, s * 20 + b.x * 0.35, 12.5, clamp(b.y * 0.45 + 31.5, 22, 42), s * 44, 1.8 + b.z * 0.35, b.y * 0.35, 34, dt * 4.5);
+    const b = c.replayFrame.ball, s = c.replayGoalSide === 'east' ? 1 : -1;
+    interpolateCamera(c, s * 20 + b.x * 0.35, 11.8, clamp(b.y * 0.45 + 31.5, 22, 42), s * 44, 2 + b.z * 0.35, b.y * 0.35, 35, dt * 4.5);
     if (c.replayTimer <= 0 || i >= c.replayBuffer.length - 1) skipGoalReplay(c);
     return;
   }
-  let px = 0; let py = 38.8; let pz = 88; let lx = 0; let ly = 2.8; let lz = -7.2; let fov = 38;
-  if (m.phase === 'kickoff_menu') { const o = Math.sin(m.elapsedRealSeconds * 0.22) * 7.5; px = o; py = 39; pz = 88; lx = o * 0.22; ly = 3; lz = -7.4; }
-  else if (m.phase === 'fulltime') { const o = Math.sin(m.elapsedRealSeconds * 0.26) * 8; px = o; py = 28; pz = 70; lx = o * 0.2; ly = 3.2; lz = -6.5; fov = 37; }
-  else if (m.phase === 'goal_celebration') { const s = m.goalBanner?.goalSide === 'west' ? -1 : 1; px = s * 24.5; py = 13.2; pz = 33.5; lx = s * 44.5; ly = 2.2; lz = clamp(m.ball.y * 0.3, -5, 5); fov = 35; }
-  else if (m.phase === 'set_piece' && m.pendingRestart?.kind === 'corner') { const r = m.pendingRestart; const s = r.x > 0 ? 1 : -1; px = s * 26; py = 24; pz = 48; lx = s * 43; ly = 1.5; lz = clamp(r.y * 0.35, -10, 10); fov = 34; }
-  else if (c.mode === 'end-to-end') { px = clamp(m.ball.x - 36, -68, 22); py = 22.5; pz = clamp(m.ball.y * 0.52, -16, 16); lx = clamp(m.ball.x + 18, -32, 52); ly = 1.2; lz = clamp(m.ball.y * 0.45, -14, 14); fov = 38; }
-  else if (c.mode === 'dynamic') { const fx = clamp(m.ball.x * 0.68, -26, 26); const fy = clamp(m.ball.y * 0.32, -9, 9); const z = m.ball.kind === 'shot' ? 6.5 : 0; px = fx * 0.85; py = 28.5 - z * 0.45; pz = 58 - z * 0.75 + fy * 0.4; lx = fx; ly = 1.1; lz = fy - 2; fov = 33; }
-  else { const fx = clamp(m.ball.x * 0.16, -6, 6); const fy = clamp(m.ball.y * 0.12, -3, 3); px = fx * 0.85; pz = 88 + fy * 0.22; lx = fx; ly = 2.8; lz = fy - 7.2; }
-  lerpCam(c, px, py, pz, lx, ly, lz, fov, dt * 4.2);
+  let px = 0, py = 35.8, pz = 81.0, lx = 0, ly = 1.4, lz = -2.2, fov = 39.2;
+  if (m.phase === 'kickoff_menu') { const o = Math.sin(m.elapsedRealSeconds * 0.22) * 7.5; px = o; py = 36.2; pz = 81.8; lx = o * 0.22; ly = 1.6; lz = -2.8; }
+  else if (m.phase === 'fulltime') { const o = Math.sin(m.elapsedRealSeconds * 0.24) * 4.5; px = -14 + o; py = 10.2; pz = 33.5; lx = 10.5; ly = 3; lz = -6; fov = 38; }
+  else if (m.phase === 'goal_celebration') { const s = m.goalBanner?.goalSide === 'west' ? -1 : 1; px = s * 24.5; py = 11.2; pz = 33; lx = s * 44.5; ly = 3.1; lz = clamp(m.ball.y * 0.3, -5, 5); fov = 36; }
+  else if (m.phase === 'set_piece' && m.pendingRestart?.kind === 'corner') { const r = m.pendingRestart, s = r.x > 0 ? 1 : -1; px = s * 26; py = 23; pz = 47; lx = s * 43; ly = 1.6; lz = clamp(r.y * 0.35, -10, 10); fov = 35; }
+  else if (c.mode === 'end-to-end') { px = clamp(m.ball.x - 36, -68, 22); py = 22; pz = clamp(m.ball.y * 0.52, -16, 16); lx = clamp(m.ball.x + 18, -32, 52); ly = 1.2; lz = clamp(m.ball.y * 0.45, -14, 14); fov = 38; }
+  else if (c.mode === 'dynamic') { const fx = clamp(m.ball.x * 0.72, -24, 24), fy = clamp(m.ball.y * 0.32, -9, 9), z = m.ball.kind === 'shot' ? 6.5 : 0; px = fx * 0.85; py = 21.5 - z * 0.4; pz = 46 - z * 0.7 + fy * 0.4; lx = fx; ly = 1.6; lz = fy - 1.8; fov = 34; }
+  else { const fx = clamp(m.ball.x * 0.14, -5.5, 5.5), fy = clamp(m.ball.y * 0.12, -2.8, 2.8); px = fx * 0.85; pz = 81.0 + fy * 0.2; lx = fx; ly = 1.4; lz = fy - 2.2; }
+  interpolateCamera(c, px, py, pz, lx, ly, lz, fov, dt * 4.2);
 }
 
-function lerpCam(c, px, py, pz, lx, ly, lz, fov, a) {
+function interpolateCamera(c, px, py, pz, lx, ly, lz, fov, a) {
   const k = Math.min(1, a);
   c.posX += (px - c.posX) * k; c.posY += (py - c.posY) * k; c.posZ += (pz - c.posZ) * k;
   c.lookX += (lx - c.lookX) * k; c.lookY += (ly - c.lookY) * k; c.lookZ += (lz - c.lookZ) * k; c.fov += (fov - c.fov) * k;

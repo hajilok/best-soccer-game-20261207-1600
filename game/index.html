@@ -4,55 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Solaria Night Cup 3D — Floodlit Broadcast 7v7 Tactical Soccer</title>
-<script type="importmap">
-{
-  "imports": {
-    "three": "./vendor/three.module.min.js"
-  }
-}
-</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <style>
-  *, *::before, *::after { box-sizing: border-box; }
-  html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: #060d19;
-    user-select: none;
-    -webkit-user-select: none;
-    font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
-  }
-  #stage {
-    position: fixed;
-    inset: 0;
-    width: min(100vw, calc(100vh * 16 / 9));
-    height: min(100vh, calc(100vw * 9 / 16));
-    margin: auto;
-    overflow: hidden;
-    background: #071122;
-    box-shadow: 0 0 60px rgba(0, 0, 0, 0.72);
-  }
-  #pitch-3d, #hud {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-    touch-action: none;
-  }
-  #hud {
-    cursor: crosshair;
-  }
-  #match-status {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#060d19;user-select:none;-webkit-user-select:none;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif}
+#stage{position:fixed;inset:0;width:min(100vw,calc(100vh*16/9));height:min(100vh,calc(100vw*9/16));margin:auto;overflow:hidden;background:#071122;box-shadow:0 0 60px rgba(0,0,0,.72)}
+#pitch-3d,#hud{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{cursor:crosshair}
+#match-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 </style>
 </head>
 <body>
